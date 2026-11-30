@@ -30,7 +30,7 @@ else
   exit 1
 fi
 
-sh scripts/check-release-builds.sh
+sh scripts/check-release-builds.sh "$version"
 
 binary_dir="$bundle/cli/$version"
 mkdir -p "$binary_dir"

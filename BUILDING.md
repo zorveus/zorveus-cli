@@ -15,7 +15,10 @@ Run the following commands from the repository root.
 ```sh
 go build -o bin/zorveus ./cmd/zorveus
 ./bin/zorveus --help
+./bin/zorveus --version
 ```
+
+Local builds report `zorveus dev`. Release packaging embeds its version tag in each executable.
 
 To use the README's `zorveus` commands with your local build, add its directory to your current shell's `PATH`:
 

@@ -72,6 +72,14 @@ Login and credential creation use Keychain on macOS, Secret Service on Linux, or
 
 ### Update
 
+Check your installed version:
+
+```sh
+zorveus --version
+```
+
+Published binaries report their release tag. Local source builds report `dev`.
+
 Install the latest published stable release:
 
 ```sh

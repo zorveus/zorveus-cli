@@ -76,6 +76,7 @@ func Execute(ctx context.Context, arguments []string, stdout, stderr io.Writer, 
 	root := &cobra.Command{
 		Use:               "zorveus",
 		Short:             "Manage Zorveus from your terminal",
+		Version:           buildVersion,
 		SilenceUsage:      true,
 		SilenceErrors:     true,
 		ValidArgsFunction: cobra.NoFileCompletions,
@@ -124,6 +125,7 @@ func Execute(ctx context.Context, arguments []string, stdout, stderr io.Writer, 
 		},
 	}
 	root.SetOut(stdout)
+	root.SetVersionTemplate("zorveus {{.Version}}\n")
 	root.SetErr(stderr)
 	root.SetIn(dependencies.Stdin)
 	root.SetArgs(arguments)
