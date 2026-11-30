@@ -136,7 +136,7 @@ func Execute(ctx context.Context, arguments []string, stdout, stderr io.Writer, 
 	root.PersistentFlags().BoolVar(&settings.localMode, "local", false, "Use the local API on port 8000 and dashboard on port 3000")
 	root.PersistentFlags().BoolVar(&settings.allowInsecureLocal, "allow-insecure-loopback", false, "Allow HTTP origins on localhost or loopback IPs for local development")
 	root.PersistentFlags().StringVar(&settings.apiOrigin, "api-url", "", "Override the API origin; login defaults to https://api.zorveus.com")
-	root.PersistentFlags().StringVar(&settings.organization, "org", "", "Organization ID; otherwise use the project, only saved organization, or default")
+	root.PersistentFlags().StringVar(&settings.organization, "org", "", "Organization ID; otherwise use the project or this directory's login")
 	root.PersistentFlags().StringVar(&settings.logLevel, "log-level", "info", "Diagnostic level: debug, info, warn, error")
 	root.PersistentFlags().StringVar(&settings.stateConfigFile, "state-config", "", "Optional JSON backend configuration; must match the manifest's _state block")
 	root.AddCommand(loginCommand(settings, dependencies, stdout, stderr))
@@ -233,7 +233,7 @@ func loginCommand(settings *flags, dependencies Dependencies, stdout, stderr io.
 			if err != nil {
 				return err
 			}
-			if err := promptDefaultOrganization(command.Context(), settings, dependencies, command.InOrStdin(), stderr, result); err != nil {
+			if err := promptDirectoryOrganization(command.Context(), settings, dependencies, command.InOrStdin(), stderr, result); err != nil {
 				return err
 			}
 			if settings.jsonOutput {

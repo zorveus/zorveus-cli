@@ -22,6 +22,13 @@ func accountService(t *testing.T, logins ...Login) *Service {
 	}
 	service := testService(&memoryStore{})
 	service.Store = store
+	service.Directory = t.TempDir()
+	service.Directory, _ = service.loginDirectory()
+	if len(logins) == 1 {
+		if err := service.SetDirectoryLogin(context.Background(), reference(logins[0])); err != nil {
+			t.Fatal(err)
+		}
+	}
 	return service
 }
 
@@ -34,20 +41,20 @@ func activeLogin(origin, organization string) Login {
 	return login
 }
 
-func TestOrganizationSelectionUsesExplicitTargetOnlyAccountAndDefault(t *testing.T) {
+func TestOrganizationSelectionUsesExplicitTargetAndDirectoryChoice(t *testing.T) {
 	a := activeLogin("https://api.example.test", "org_a")
 	b := activeLogin(a.APIOrigin, "org_b")
 	service := accountService(t, a, b)
 	ctx := context.Background()
-	if err := service.SetDefault(ctx, reference(a)); err != nil {
+	if err := service.SetDirectoryLogin(ctx, reference(a)); err != nil {
 		t.Fatal(err)
 	}
 	for _, test := range []struct {
 		name, flag, project, want string
 	}{
-		{"default", "", "", "org_a"},
+		{"directory choice", "", "", "org_a"},
 		{"flag", "org_b", "", "org_b"},
-		{"project overrides default", "", "org_b", "org_b"},
+		{"project overrides directory choice", "", "org_b", "org_b"},
 		{"matching flag and project", "org_b", "org_b", "org_b"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
@@ -74,7 +81,7 @@ func TestOrganizationSelectionUsesExplicitTargetOnlyAccountAndDefault(t *testing
 	service = accountService(t, b)
 	if err := service.UseLogin(ctx, LoginTarget{}, nil, func(login Login) error {
 		if login.Organization != b.Organization {
-			t.Fatal("only saved organization was not selected")
+			t.Fatal("connected directory's organization was not selected")
 		}
 		return nil
 	}); err != nil {
@@ -82,7 +89,7 @@ func TestOrganizationSelectionUsesExplicitTargetOnlyAccountAndDefault(t *testing
 	}
 }
 
-func TestMultipleOrganizationsRequireChoiceWithoutDefault(t *testing.T) {
+func TestUnconnectedDirectoryRequiresOrganizationChoice(t *testing.T) {
 	a := activeLogin("https://api.example.test", "org_a")
 	b := activeLogin(a.APIOrigin, "org_b")
 	service := accountService(t, a, b)
@@ -118,7 +125,7 @@ func TestRenewalAndLogoutLeaveOtherOrganizationsUntouched(t *testing.T) {
 	b.ExpiresAt = time.Now().Add(-time.Hour)
 	service := accountService(t, a, b)
 	ctx := context.Background()
-	if err := service.SetDefault(ctx, reference(a)); err != nil {
+	if err := service.SetDirectoryLogin(ctx, reference(a)); err != nil {
 		t.Fatal(err)
 	}
 	service.Organization = b.Organization
@@ -134,7 +141,7 @@ func TestRenewalAndLogoutLeaveOtherOrganizationsUntouched(t *testing.T) {
 		t.Fatal(err)
 	}
 	saved, err := service.Store.Read()
-	if err != nil || len(saved.Logins) != 1 || saved.Logins[0] != a || saved.Default != reference(a) || revoked != "new-refresh" {
+	if err != nil || len(saved.Logins) != 1 || saved.Logins[0] != a || saved.Directories[service.Directory] != reference(a) || revoked != "new-refresh" {
 		t.Fatalf("renewal/logout affected the other organization: %v", err)
 	}
 }

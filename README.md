@@ -139,13 +139,15 @@ zorveus login --scope "apps:read"
 
 The CLI saves a separate login for each API origin and organization in your OS credential store. Signing in to another organization keeps your existing logins. Signing in to the same organization at the same API origin replaces only that session. Your organization role still determines which operations you can perform.
 
-The organization IDs, cached names, API origins, and default choice are indexed in `zorveus/logins.json` under your operating system's user configuration directory. This file contains no tokens. Each organization's tokens stay in a separate OS credential-store entry.
+The organization IDs, cached names, API origins, and directory choices are indexed in `zorveus/logins.json` under your operating system's user configuration directory. This file contains no tokens. Each organization's tokens stay in a separate OS credential-store entry.
 
 Sign-in prompts show `My Startup (org_example)` when the name is known, or just `org_example` otherwise. Names are cached from existing `/me` responses and do not change which organization is selected.
 
-After each successful sign-in, the CLI asks **Use this organization as your default?**. Answer `n` to keep your existing default. Your previous single saved login remains available as the default when you first use this version.
+After each successful sign-in, the CLI asks **Use this organization for this directory?**. Answer `n` to keep the directory's existing choice. The choice applies to the current working directory only. Other directories, including child directories, keep their own choices.
 
-If a terminal command needs a login, it offers sign-in within that command. This includes your first command and an organization without saved credentials. Press Enter to open the browser. After consent and the default-organization question, the pending command continues. You do not need to run `login` separately. Missing logins request all CLI management permissions by default.
+In a directory without a selected login or project organization, interactive commands list **Connect a new organization** first, followed by saved logins with their workspace names, organization IDs, and API URLs. Press Enter to choose a new browser sign-in at `https://app.zorveus.com`, or enter a saved login's number to reuse it for this directory. Use `--local` or `--api-url` to select another environment. Previous global defaults are ignored; existing logins remain available in the list.
+
+If a terminal command needs a login, it offers sign-in within that command. This includes your first command and an organization without saved credentials. Press Enter to open the browser. After consent and the directory-organization question, the pending command continues. You do not need to run `login` separately. Missing logins request all CLI management permissions by default.
 
 ### Work with multiple organizations
 
@@ -164,10 +166,10 @@ Commands select the organization in this order:
 
 1. Explicit `--org`, when supplied.
 2. The organization in the saved plan or manifest. Older manifests can use their existing `.zorveus` state.
-3. The only saved organization matching the API origin, if there is just one.
-4. Your saved default, if it matches the requested API origin.
+3. This directory's selected login, if it matches the project organization and requested API origin.
+4. An interactive choice to connect a new organization or reuse a saved login. A saved login is selected automatically only when an explicit or project organization identifies it uniquely.
 
-When several logins match and none is the default, an interactive command asks you to choose. Noninteractive commands and MCP tools require `--org`, a project organization, or a matching default instead. If the same organization has logins at several API origins, use `--api-url` to distinguish them.
+Noninteractive commands and MCP tools require `--org`, a project organization, or a matching directory choice. They never select a login from another directory, even when only one login is saved. If the same organization has logins at several API origins, use `--api-url` to distinguish them.
 
 Setup and import record `organizationId` in the manifest. Apply records it alongside resource IDs. Plan uses this field without requiring `--org`:
 
@@ -352,7 +354,7 @@ zorveus status --config imported.json
 
 Replace `app_example` with the app ID from your manifest or dashboard. Import requires `apps:read`, `app_connections:read`, and `routing_keys:read`; the default login request already includes them.
 
-Import writes the organization ID, app settings, active programmatic inference connections, and routing keys to a new manifest, preserving their IDs. It does not import secrets, customer connections, or shared organization credentials. The destination must not already exist. Use `--org` when importing from an organization other than your default.
+Import writes the organization ID, app settings, active programmatic inference connections, and routing keys to a new manifest, preserving their IDs. It does not import secrets, customer connections, or shared organization credentials. The destination must not already exist. Use `--org` when importing from an organization other than this directory's selection.
 
 Status reports changed fields, missing or revoked resources, and the latest apply result without changing anything. In JSON output, check `in_sync` to determine whether the remote configuration matches.
 

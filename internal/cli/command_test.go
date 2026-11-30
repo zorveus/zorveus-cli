@@ -10,7 +10,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -327,7 +329,9 @@ func TestGeneratedZshCompletionIsValidShellSource(t *testing.T) {
 
 func (store *testStore) Read() (auth.SavedLogins, error) {
 	login, err := store.Load()
-	return auth.SavedLogins{Version: 1, Logins: []auth.Login{login}, Default: auth.LoginReference{APIOrigin: login.APIOrigin, Organization: login.Organization}}, err
+	directory, _ := os.Getwd()
+	directory, _ = filepath.EvalSymlinks(directory)
+	return auth.SavedLogins{Version: 1, Logins: []auth.Login{login}, Directories: map[string]auth.LoginReference{directory: {APIOrigin: login.APIOrigin, Organization: login.Organization}}}, err
 }
 
 func (store *testStore) Write(saved auth.SavedLogins) error {

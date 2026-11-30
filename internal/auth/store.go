@@ -41,9 +41,10 @@ type LoginReference struct {
 }
 
 type SavedLogins struct {
-	Version int            `json:"version"`
-	Logins  []Login        `json:"logins"`
-	Default LoginReference `json:"default"`
+	Version     int                       `json:"version"`
+	Logins      []Login                   `json:"logins"`
+	Default     LoginReference            `json:"default,omitempty"` // Legacy global default, never used for selection.
+	Directories map[string]LoginReference `json:"directories,omitempty"`
 }
 
 type CredentialStore struct {
@@ -51,9 +52,10 @@ type CredentialStore struct {
 }
 
 type loginIndex struct {
-	Version int            `json:"version"`
-	Logins  []indexedLogin `json:"logins"`
-	Default LoginReference `json:"default"`
+	Version     int                       `json:"version"`
+	Logins      []indexedLogin            `json:"logins"`
+	Default     LoginReference            `json:"default"`
+	Directories map[string]LoginReference `json:"directories,omitempty"`
 }
 
 type indexedLogin struct {
@@ -81,7 +83,7 @@ func (store CredentialStore) Read() (SavedLogins, error) {
 	if json.Unmarshal(data, &index) != nil || index.Version != 1 {
 		return SavedLogins{}, invalidSavedLogins()
 	}
-	saved := SavedLogins{Version: 1, Logins: []Login{}, Default: index.Default}
+	saved := SavedLogins{Version: 1, Logins: []Login{}, Default: index.Default, Directories: index.Directories}
 	for _, entry := range index.Logins {
 		target := LoginReference{APIOrigin: entry.APIOrigin, Organization: entry.Organization}
 		if _, duplicate := saved.find(target); duplicate {
@@ -130,7 +132,7 @@ func (store CredentialStore) Write(saved SavedLogins) error {
 	if err != nil && !errors.Is(err, ErrNoLogin) {
 		return err
 	}
-	index := loginIndex{Version: 1, Logins: []indexedLogin{}, Default: saved.Default}
+	index := loginIndex{Version: 1, Logins: []indexedLogin{}, Default: saved.Default, Directories: saved.Directories}
 	for _, login := range saved.Logins {
 		index.Logins = append(index.Logins, indexedLogin{APIOrigin: login.APIOrigin, Organization: login.Organization, Name: login.OrganizationName})
 	}

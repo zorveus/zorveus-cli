@@ -49,6 +49,11 @@ func New(options Options) (*mcp.Server, error) {
 	if err != nil || !info.IsDir() {
 		return nil, problem.New("invalid_directory", "Provide an existing project directory with --directory.", 2)
 	}
+	if options.Auth != nil {
+		service := *options.Auth
+		service.Directory = directory
+		options.Auth = &service
+	}
 	logger := options.Logger
 	if logger == nil {
 		logger = slog.New(slog.DiscardHandler)

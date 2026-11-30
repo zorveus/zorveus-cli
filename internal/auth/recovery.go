@@ -32,15 +32,17 @@ func (service *Service) loginForOperation(ctx context.Context, target LoginTarge
 			unlock()
 			return Login{}, nil, err
 		}
-		if options.APIOrigin == "" {
-			// Reuse the configured environment when only this organization's login is missing.
-			environmentLogin, found := saved.find(saved.Default)
-			if !found && len(saved.Logins) == 1 {
-				environmentLogin, found = saved.Logins[0], true
-			}
-			if found {
-				options.APIOrigin = environmentLogin.APIOrigin
-				options.DashboardOrigin = environmentLogin.DashboardOrigin
+		directory, err := service.loginDirectory()
+		if err != nil {
+			unlock()
+			return Login{}, nil, err
+		}
+		if configured, ok := saved.Directories[directory]; ok &&
+			(organization == "" || organization == configured.Organization) &&
+			(options.APIOrigin == "" || options.APIOrigin == configured.APIOrigin) {
+			options.APIOrigin = configured.APIOrigin
+			if login, found := saved.find(configured); found {
+				options.DashboardOrigin = login.DashboardOrigin
 			}
 		}
 		options.SignInMessage = "Sign in to continue."

@@ -33,7 +33,11 @@ func TestMissingLoginSignsInAndResumesCommand(t *testing.T) {
 				opened, exchanges, reads := 0, 0, 0
 				dependencies.OpenBrowser = func(_ context.Context, address string) error {
 					opened++
-					approveRecoveryLogin(t, address)
+					dashboard := "localhost:3000"
+					if savedOtherOrg {
+						dashboard = "app.zorveus.com"
+					}
+					approveLoginOnDashboard(t, address, dashboard)
 					return nil
 				}
 				dependencies.Auth.API.HTTP.Transport = requestHandler(func(request *http.Request) (*http.Response, error) {

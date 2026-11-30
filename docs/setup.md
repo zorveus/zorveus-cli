@@ -14,7 +14,7 @@ zorveus setup
 
 For a local Zorveus backend, use `zorveus setup --local`.
 
-Setup uses the existing manifest's organization, your only saved organization, or your default. Add `--org org_example` to select an organization explicitly. It must match an existing manifest's organization. If you need to sign in, setup explains why and waits for Enter before opening browser consent. It then asks whether to make that organization your default and continues setup. It displays the API endpoint and organization before preparing resources.
+Setup uses the existing manifest's organization or the login selected for the current working directory. In a new directory, it offers a new hosted sign-in by default and lists saved logins you can reuse. Add `--org org_example` to select an organization explicitly. It must match an existing manifest's organization. If you need to sign in, setup explains why and waits for Enter before opening browser consent. It then asks whether to use that organization for this directory and continues setup. It displays the API endpoint and organization before preparing resources.
 
 If your session expires while you answer questions or apply changes, setup explains what happened and waits for Enter before opening sign-in again. After sign-in to the same organization and user, setup continues with your saved answers and progress. Choosing another target saves its login and stops the pending operation. Other organizations' logins stay available. Press Ctrl+C to cancel without sending the pending API request.
 

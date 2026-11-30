@@ -58,7 +58,7 @@ func TestMCPStdioCompletesHandshakeAndServesTools(t *testing.T) {
 		return nil
 	}
 	go func() {
-		finished <- Execute(ctx, []string{"mcp", "serve", "--directory", directory, "--json"}, serverOutput, &diagnostics, dependencies)
+		finished <- Execute(ctx, []string{"mcp", "serve", "--directory", directory, "--org", "org_a", "--json"}, serverOutput, &diagnostics, dependencies)
 	}()
 	client := mcp.NewClient(&mcp.Implementation{Name: "stdio-test", Version: "1"}, nil)
 	session, err := client.Connect(ctx, &mcp.IOTransport{Reader: clientInput, Writer: clientOutput}, nil)

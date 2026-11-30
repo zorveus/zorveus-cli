@@ -24,6 +24,11 @@ import (
 
 func connect(t *testing.T, options Options) *mcp.ClientSession {
 	t.Helper()
+	if options.Auth != nil {
+		if store, ok := options.Auth.Store.(*loginStore); ok {
+			store.directory, _ = filepath.EvalSymlinks(options.Directory)
+		}
+	}
 	server, err := New(options)
 	if err != nil {
 		t.Fatal(err)
@@ -132,8 +137,9 @@ func TestDiscoveryValidationAndAcceptanceWorkWithoutLogin(t *testing.T) {
 }
 
 type loginStore struct {
-	login auth.Login
-	err   error
+	directory string
+	login     auth.Login
+	err       error
 }
 
 func (store *loginStore) Load() (auth.Login, error) { return store.login, store.err }
@@ -320,7 +326,7 @@ func TestPlanApplyAndStatusShareProvisioningAndKeepSecretsPrivate(t *testing.T) 
 
 func (store *loginStore) Read() (auth.SavedLogins, error) {
 	login, err := store.Load()
-	return auth.SavedLogins{Version: 1, Logins: []auth.Login{login}, Default: auth.LoginReference{APIOrigin: login.APIOrigin, Organization: login.Organization}}, err
+	return auth.SavedLogins{Version: 1, Logins: []auth.Login{login}, Directories: map[string]auth.LoginReference{store.directory: {APIOrigin: login.APIOrigin, Organization: login.Organization}}}, err
 }
 
 func (store *loginStore) Write(saved auth.SavedLogins) error {

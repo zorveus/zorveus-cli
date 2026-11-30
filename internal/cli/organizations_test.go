@@ -33,10 +33,11 @@ func organizationDependencies(t *testing.T, logins ...auth.Login) Dependencies {
 	}
 	dependencies := testDependencies(&testStore{})
 	dependencies.Auth.Store = store
+	dependencies.Auth.Directory, _ = filepath.EvalSymlinks(t.TempDir())
 	return dependencies
 }
 
-func TestLoginAsksForDefaultAndKeepsOtherOrganizationSessions(t *testing.T) {
+func TestLoginAsksForDirectoryChoiceAndKeepsOtherOrganizationSessions(t *testing.T) {
 	dependencies := organizationDependencies(t)
 	dependencies.InputIsTerminal = true
 	selected := "org_a"
@@ -56,7 +57,7 @@ func TestLoginAsksForDefaultAndKeepsOtherOrganizationSessions(t *testing.T) {
 		}
 		return writer.Result(), nil
 	})
-	for _, test := range []struct{ organization, answer, wantDefault string }{
+	for _, test := range []struct{ organization, answer, wantDirectoryOrg string }{
 		{"org_a", "n\n", ""},
 		{"org_b", "y\n", "org_b"},
 		{"org_a", "n\n", "org_b"},
@@ -65,12 +66,12 @@ func TestLoginAsksForDefaultAndKeepsOtherOrganizationSessions(t *testing.T) {
 		dependencies.Stdin = strings.NewReader(test.answer)
 		var stdout, stderr bytes.Buffer
 		code := Execute(context.Background(), []string{"login", "--local", "--org", selected, "--json"}, &stdout, &stderr, dependencies)
-		if code != 0 || !strings.Contains(stderr.String(), "Use this organization as your default?") {
-			t.Fatalf("login/default prompt failed: %d %s %s", code, &stdout, &stderr)
+		if code != 0 || !strings.Contains(stderr.String(), "Use this organization for this directory?") {
+			t.Fatalf("login/directory prompt failed: %d %s %s", code, &stdout, &stderr)
 		}
 		saved, err := dependencies.Auth.Store.Read()
-		if err != nil || saved.Default.Organization != test.wantDefault {
-			t.Fatalf("default was not preserved or selected: %v", err)
+		if err != nil || saved.Directories[dependencies.Auth.Directory].Organization != test.wantDirectoryOrg {
+			t.Fatalf("directory choice was not preserved or selected: %v", err)
 		}
 	}
 	saved, _ := dependencies.Auth.Store.Read()
@@ -79,7 +80,7 @@ func TestLoginAsksForDefaultAndKeepsOtherOrganizationSessions(t *testing.T) {
 	}
 }
 
-func TestCommandsUseExplicitOrganizationAndDefaultOrAskWhenNeitherApplies(t *testing.T) {
+func TestCommandsUseExplicitOrganizationAndDirectoryChoiceOrAsk(t *testing.T) {
 	a, b := savedOrganization("org_a"), savedOrganization("org_b")
 	dependencies := organizationDependencies(t, a, b)
 	used := ""
@@ -102,13 +103,13 @@ func TestCommandsUseExplicitOrganizationAndDefaultOrAskWhenNeitherApplies(t *tes
 		t.Fatalf("headless command guessed an organization: %d %s", code, &stdout)
 	}
 	dependencies.InputIsTerminal = true
-	dependencies.Stdin = strings.NewReader("2\n")
+	dependencies.Stdin = strings.NewReader("3\n")
 	stdout.Reset()
 	stderr.Reset()
 	if code := Execute(context.Background(), []string{"whoami"}, &stdout, &stderr, dependencies); code != 0 || used != "org_b" {
 		t.Fatalf("interactive organization choice failed: %d %s %s", code, &stdout, &stderr)
 	}
-	if err := dependencies.Auth.SetDefault(context.Background(), auth.LoginReference{APIOrigin: a.APIOrigin, Organization: a.Organization}); err != nil {
+	if err := dependencies.Auth.SetDirectoryLogin(context.Background(), auth.LoginReference{APIOrigin: a.APIOrigin, Organization: a.Organization}); err != nil {
 		t.Fatal(err)
 	}
 	for _, test := range []struct {
@@ -129,7 +130,7 @@ func TestCommandsUseExplicitOrganizationAndDefaultOrAskWhenNeitherApplies(t *tes
 func TestPlanUsesManifestOrganizationAndRejectsConflictingFlagBeforeRequests(t *testing.T) {
 	a, b := savedOrganization("org_a"), savedOrganization("org_b")
 	dependencies := organizationDependencies(t, a, b)
-	if err := dependencies.Auth.SetDefault(context.Background(), auth.LoginReference{APIOrigin: a.APIOrigin, Organization: a.Organization}); err != nil {
+	if err := dependencies.Auth.SetDirectoryLogin(context.Background(), auth.LoginReference{APIOrigin: a.APIOrigin, Organization: a.Organization}); err != nil {
 		t.Fatal(err)
 	}
 	requests := 0

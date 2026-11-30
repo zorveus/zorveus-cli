@@ -883,7 +883,9 @@ func TestDecimalComparisonAndSecretErrors(t *testing.T) {
 
 func (store *loginStore) Read() (auth.SavedLogins, error) {
 	login, err := store.Load()
-	return auth.SavedLogins{Version: 1, Logins: []auth.Login{login}, Default: auth.LoginReference{APIOrigin: login.APIOrigin, Organization: login.Organization}}, err
+	directory, _ := os.Getwd()
+	directory, _ = filepath.EvalSymlinks(directory)
+	return auth.SavedLogins{Version: 1, Logins: []auth.Login{login}, Directories: map[string]auth.LoginReference{directory: {APIOrigin: login.APIOrigin, Organization: login.Organization}}}, err
 }
 
 func (store *loginStore) Write(saved auth.SavedLogins) error {

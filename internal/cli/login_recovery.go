@@ -62,7 +62,7 @@ func loginRecovery(settings *flags, dependencies Dependencies, input io.Reader, 
 		if err != nil {
 			return auth.LoginSummary{}, err
 		}
-		return result, promptDefaultOrganization(ctx, settings, dependencies, input, stderr, result)
+		return result, promptDirectoryOrganization(ctx, settings, dependencies, input, stderr, result)
 	}
 }
 

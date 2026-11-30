@@ -17,6 +17,7 @@ type Service struct {
 	Now                func() time.Time
 	RequestLogin       func(context.Context, LoginOptions) (LoginSummary, error)
 	Organization       string
+	Directory          string
 	ChooseOrganization func(context.Context, []LoginReference) (LoginReference, error)
 }
 

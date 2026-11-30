@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -252,7 +254,9 @@ func TestUncertainRefreshCannotReportSuccessfulRemoteLogout(t *testing.T) {
 
 func (store *memoryStore) Read() (SavedLogins, error) {
 	login, err := store.Load()
-	return SavedLogins{Version: 1, Logins: []Login{login}, Default: LoginReference{APIOrigin: login.APIOrigin, Organization: login.Organization}}, err
+	directory, _ := os.Getwd()
+	directory, _ = filepath.EvalSymlinks(directory)
+	return SavedLogins{Version: 1, Logins: []Login{login}, Directories: map[string]LoginReference{directory: {APIOrigin: login.APIOrigin, Organization: login.Organization}}}, err
 }
 
 func (store *memoryStore) Write(saved SavedLogins) error {

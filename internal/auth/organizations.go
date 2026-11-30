@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -81,6 +82,10 @@ func (service *Service) loadLogin(ctx context.Context, target LoginTarget) (Logi
 	if err != nil {
 		return Login{}, err
 	}
+	directory, err := service.loginDirectory()
+	if err != nil {
+		return Login{}, err
+	}
 	choices := []LoginReference{}
 	for _, login := range saved.Logins {
 		if target.APIOrigin != "" && login.APIOrigin != target.APIOrigin {
@@ -100,35 +105,75 @@ func (service *Service) loadLogin(ctx context.Context, target LoginTarget) (Logi
 		}
 		return Login{}, ErrNoLogin
 	}
-	selected := choices[0]
-	if len(choices) > 1 {
-		if slices.Contains(choices, saved.Default) {
-			selected = saved.Default
-		} else {
+	selected := saved.Directories[directory]
+	chosen := false
+	if !slices.Contains(choices, selected) {
+		selected = choices[0]
+		if organization == "" || len(choices) > 1 {
 			if service.ChooseOrganization == nil {
-				return Login{}, problem.New("organization_required", "Several organizations are saved and none is the default for this API origin. Pass --org or run zorveus login to set a default.", 3)
+				return Login{}, problem.New("organization_required", "No matching login is selected for this directory. Run zorveus login here, or pass --org and --api-url to select a saved login.", 3)
 			}
 			selected, err = service.ChooseOrganization(ctx, choices)
 			if err != nil {
 				return Login{}, err
 			}
+			if selected == (LoginReference{}) {
+				return Login{}, ErrNoLogin
+			}
 			if !slices.Contains(choices, selected) {
 				return Login{}, problem.New("organization_required", "Choose one of the saved organizations.", 3)
 			}
+			chosen = true
 		}
 	}
 	login, _ := saved.find(selected)
+	origin, err := api.CanonicalOrigin(login.APIOrigin, true)
+	if err != nil || origin != login.APIOrigin || login.Organization == "" {
+		return Login{}, invalidSavedLogins()
+	}
+	if login.AccessToken != "" && (login.ClientID != api.ClientID || login.ExpiresAt.IsZero()) {
+		return Login{}, invalidSavedLogins()
+	}
+	if chosen {
+		saved.setDirectory(directory, selected)
+		if err := service.Store.Write(saved); err != nil {
+			return Login{}, err
+		}
+	}
 	if login.AccessToken == "" {
 		return Login{}, problem.New("login_required", "The saved credentials for organization "+login.Organization+" are missing. Run zorveus login --org "+login.Organization+" with the appropriate API settings.", 3)
-	}
-	origin, err := api.CanonicalOrigin(login.APIOrigin, true)
-	if err != nil || origin != login.APIOrigin || login.ClientID != api.ClientID || login.Organization == "" || login.AccessToken == "" || login.ExpiresAt.IsZero() {
-		return Login{}, invalidSavedLogins()
 	}
 	return login, nil
 }
 
-func (service *Service) SetDefault(ctx context.Context, target LoginReference) error {
+// Directory choices are exact paths. A parent directory never selects a child's login.
+func (service *Service) loginDirectory() (string, error) {
+	directory := service.Directory
+	if directory == "" {
+		directory = "."
+	}
+	directory, err := filepath.Abs(directory)
+	if err != nil {
+		return "", problem.New("invalid_directory", "Could not resolve the directory for login selection.", 2)
+	}
+	if resolved, err := filepath.EvalSymlinks(directory); err == nil {
+		directory = resolved
+	}
+	return directory, nil
+}
+
+func (saved *SavedLogins) setDirectory(directory string, target LoginReference) {
+	if saved.Directories == nil {
+		saved.Directories = map[string]LoginReference{}
+	}
+	saved.Directories[directory] = target
+}
+
+func (service *Service) SetDirectoryLogin(ctx context.Context, target LoginReference) error {
+	directory, err := service.loginDirectory()
+	if err != nil {
+		return err
+	}
 	unlock, err := service.Lock(ctx)
 	if err != nil {
 		return err
@@ -141,7 +186,7 @@ func (service *Service) SetDefault(ctx context.Context, target LoginReference) e
 	if _, exists := saved.find(target); !exists {
 		return ErrNoLogin
 	}
-	saved.Default = target
+	saved.setDirectory(directory, target)
 	return service.Store.Write(saved)
 }
 
@@ -155,6 +200,11 @@ func (service *Service) deleteLogin(login Login) error {
 	})
 	if saved.Default == reference(login) {
 		saved.Default = LoginReference{}
+	}
+	for directory, selected := range saved.Directories {
+		if selected == reference(login) {
+			delete(saved.Directories, directory)
+		}
 	}
 	return service.Store.Write(saved)
 }

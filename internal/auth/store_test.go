@@ -19,7 +19,7 @@ func TestLoginIndexContainsReferencesAndNoTokens(t *testing.T) {
 	keyring.MockInit()
 	store := CredentialStore{Directory: t.TempDir()}
 	login := activeLogin("https://api.example.test", "org_a")
-	if err := store.Write(SavedLogins{Version: 1, Logins: []Login{login}, Default: reference(login)}); err != nil {
+	if err := store.Write(SavedLogins{Version: 1, Logins: []Login{login}, Directories: map[string]LoginReference{"/project-a": reference(login), "/project-b": reference(login)}}); err != nil {
 		t.Fatal(err)
 	}
 	path, _ := store.indexPath()
@@ -28,8 +28,8 @@ func TestLoginIndexContainsReferencesAndNoTokens(t *testing.T) {
 		t.Fatalf("index contains a token or could not be read: %v", err)
 	}
 	var index loginIndex
-	if json.Unmarshal(data, &index) != nil || len(index.Logins) != 1 || index.Default != reference(login) {
-		t.Fatal("index lost its organization or default")
+	if json.Unmarshal(data, &index) != nil || len(index.Logins) != 1 || index.Directories["/project-a"] != reference(login) || index.Directories["/project-b"] != reference(login) {
+		t.Fatal("index lost its organization or directory choices")
 	}
 	value, err := keyring.Get(credentialService, loginAccount(reference(login)))
 	if err != nil || !strings.Contains(value, login.AccessToken) || !strings.Contains(value, login.RefreshToken) {
