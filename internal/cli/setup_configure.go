@@ -166,12 +166,12 @@ func setupPlanError(err error) string {
 	case "duplicate_plan_reference":
 		return "JSON key already used. Choose another."
 	case "invalid_decimal":
-		return "Enter a positive decimal allowance, such as 10 or 2.50."
+		return "Enter a decimal allowance of zero or more, such as 0 or 2.50."
 	case "decimal_out_of_bounds":
 		return "Use at most 12 whole digits and 12 decimal places."
 	case "invalid_format":
 		if failure.Pointer != nil && strings.HasSuffix(*failure.Pointer, "/cap/amount") {
-			return "Enter a positive decimal allowance, such as 10 or 2.50."
+			return "Enter a decimal allowance of zero or more, such as 0 or 2.50."
 		}
 		if failure.Pointer != nil && strings.HasPrefix(*failure.Pointer, "/keys/") && strings.Count(*failure.Pointer, "/") == 2 {
 			return "Use 1 to 64 lowercase letters, digits, - or _ for the JSON key."

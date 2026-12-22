@@ -54,12 +54,12 @@ func TestWizardAndOfflineInputsProduceTheSameManifest(t *testing.T) {
 func TestWizardExplainsReferenceCollisionsAndRetriesInvalidAllowances(t *testing.T) {
 	options := manifest.SaaSOptions{Name: "Demo", Models: []string{"model_a"}, CreditsPerUSD: "100", Plans: []manifest.SaaSPlan{{Reference: "plus", Name: "Plus", Allowance: "10"}}}
 	var output bytes.Buffer
-	input := setupInput{ctx: context.Background(), reader: bufio.NewReader(strings.NewReader("Plus\npremium\nNaN\n30.000000000001\n")), output: &output}
+	input := setupInput{ctx: context.Background(), reader: bufio.NewReader(strings.NewReader("Plus\npremium\nNaN\n0\n")), output: &output}
 	plan, err := collectSetupPlan(&input, options)
-	if err != nil || plan.Reference != "premium" || plan.Allowance != "30.000000000001" {
+	if err != nil || plan.Reference != "premium" || plan.Allowance != "0" {
 		t.Fatalf("plan validation: %+v %v", plan, err)
 	}
-	if !strings.Contains(output.String(), "JSON key already used") || !strings.Contains(output.String(), "positive") || strings.Count(output.String(), "Plan name") != 1 {
+	if !strings.Contains(output.String(), "JSON key already used") || !strings.Contains(output.String(), "zero or more") || strings.Count(output.String(), "Plan name") != 1 {
 		t.Fatalf("invalid input was not explained:\n%s", output.String())
 	}
 }

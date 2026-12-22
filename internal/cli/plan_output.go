@@ -16,6 +16,13 @@ func formatPlan(result provision.PlanResult, color bool) string {
 	if result.Resuming {
 		output.WriteString("Resuming the saved destroy plan. Completed steps will be skipped.\n\n")
 	}
+	if len(result.Warnings) > 0 {
+		ui := terminalUI{output: &output, color: color}
+		for _, warning := range result.Warnings {
+			ui.warning(warning)
+		}
+		output.WriteByte('\n')
+	}
 	if len(result.Changes) == 0 {
 		if result.Destroy {
 			output.WriteString("Nothing left to destroy.\n")

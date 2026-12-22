@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/zorveus/zorveus-cli/internal/problem"
@@ -29,7 +30,8 @@ const namedManifest = `{
       }
     },
     "backup": {
-      "name": "Backup"
+      "name": "Backup",
+      "cap": { "amount": "0", "currency": "USD", "period": "monthly" }
     }
   },
   "routingKeys": {
@@ -86,6 +88,12 @@ func TestNamedResourcesCreateWriteIDsAndConverge(t *testing.T) {
 	plan, err := service.Plan(context.Background(), "", config, planPath)
 	if err != nil || plan.Operations != 0 {
 		t.Fatalf("named resources did not converge: %+v %v", plan.Changes, err)
+	}
+	if len(plan.Warnings) != 1 || !strings.Contains(plan.Warnings[0], `"backup"`) {
+		t.Fatalf("expected a warning for the unchanged zero cap, got %v", plan.Warnings)
+	}
+	if backend.caps["conn_1"].text("amount") != "0" {
+		t.Fatal("Zero cap was not applied to the backup key")
 	}
 	if backend.caps["conn_2"].text("amount") != "100.000000000001" {
 		t.Fatal("named resource parsing changed decimal precision")

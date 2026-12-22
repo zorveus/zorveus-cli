@@ -72,12 +72,6 @@
     "pointer": "/keys/backend/cap/amount"
   },
   {
-    "name": "zero cap",
-    "document": "{\"version\": 1, \"app\": {\"name\": \"Example\", \"allowedModels\": [\"model_a\"]}, \"keys\": {\"backend\": {\"name\": \"Backend\", \"cap\": {\"amount\": \"0\", \"currency\": \"USD\", \"period\": \"monthly\"}}}}",
-    "code": "invalid_decimal",
-    "pointer": "/keys/backend/cap/amount"
-  },
-  {
     "name": "negative cap",
     "document": "{\"version\": 1, \"app\": {\"name\": \"Example\", \"allowedModels\": [\"model_a\"]}, \"keys\": {\"backend\": {\"name\": \"Backend\", \"cap\": {\"amount\": \"-1\", \"currency\": \"USD\", \"period\": \"monthly\"}}}}",
     "code": "invalid_format",

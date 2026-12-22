@@ -48,7 +48,19 @@ func (service *Service) PlanFrom(ctx context.Context, origin, config, output, so
 			changes = append(changes, step)
 		}
 	}
-	return PlanResult{Plan: output, Operations: len(changes), Changes: changes, RequiredScopes: plan.Scopes}, nil
+	return PlanResult{Plan: output, Operations: len(changes), Changes: changes, RequiredScopes: plan.Scopes, Warnings: plan.Warnings()}, nil
+}
+
+func (plan Plan) Warnings() []string {
+	var warnings []string
+	for _, step := range plan.Steps {
+		if step.Kind != "key_cap" || normalize("amount", step.After["amount"]) != "0" {
+			continue
+		}
+		key := strings.TrimPrefix(step.Ref, "key:")
+		warnings = append(warnings, fmt.Sprintf("Inference key %q has a zero cap and gives users no allowance. When credit enforcement applies, users can spend only if they have credits.", key))
+	}
+	return warnings
 }
 
 func savePlan(path string, plan Plan) error {

@@ -175,7 +175,7 @@ func setupPlan(command *cobra.Command, service *provision.Service, origin, confi
 	if readErr != nil || json.Unmarshal(data, &saved) != nil || saved.Config != absolute {
 		return result, err
 	}
-	return provision.PlanResult{Plan: path, Operations: len(saved.Steps), Changes: saved.Steps, RequiredScopes: saved.Scopes}, nil
+	return provision.PlanResult{Plan: path, Operations: len(saved.Steps), Changes: saved.Steps, RequiredScopes: saved.Scopes, Warnings: saved.Warnings()}, nil
 }
 
 func requireSetupTarget(path string, identity auth.WhoamiResult) error {

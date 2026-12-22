@@ -161,7 +161,7 @@ This saves a manifest and plan without applying them. Add `--yes` to approve app
 
 To include routing, add `--routing-key`. Use `--default-selector premium` to choose the `premium` plan as its default. Without that flag, routing defaults to the first supplied plan. Both options apply to new configurations; edit an existing manifest and use plan/apply for non-interactive updates.
 
-Each `--plan` has the form `reference=Display name:monthly USD allowance`. The allowance and credit conversion are positive decimal strings. Calculations preserve decimal precision.
+Each `--plan` has the form `reference=Display name:monthly USD allowance`. Set the allowance to `0` to use credit grants for all requests on that plan. The credit conversion rate must be positive. Calculations preserve decimal precision.
 
 To create only the manifest, with no login or API requests:
 

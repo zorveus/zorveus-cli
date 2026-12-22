@@ -12,7 +12,7 @@ func TestNamedManifestValidationUsesObjectNamesInPointers(t *testing.T) {
 		{"redundant alias", `{"version":1,"app":{"id":"app_a"},"keys":{"backend":{"id":"key_a","routingAlias":"backend"}}}`, "unknown_field", "/keys/backend/routingAlias"},
 		{"resource list rejected", `{"version":1,"app":{"id":"app_a"},"keys":[]}`, "invalid_type", "/keys"},
 		{"null collection", `{"version":1,"app":{"id":"app_a"},"keys":null}`, "invalid_type", "/keys"},
-		{"invalid decimal", `{"version":1,"app":{"id":"app_a"},"keys":{"backend":{"id":"key_a","cap":{"amount":"0","currency":"USD","period":"monthly"}}}}`, "invalid_decimal", "/keys/backend/cap/amount"},
+		{"zero OAuth default cap", `{"version":1,"app":{"id":"app_a","consent":{"defaultCap":{"amount":"0","currency":"USD","period":"monthly"}}}}`, "invalid_decimal", "/app/consent/defaultCap/amount"},
 		{"provider config", `{"version":1,"app":{"id":"app_a"},"providerCredentials":{"azure":{"name":"Azure","provider":"azure","secretFromEnv":"AZURE_KEY"}}}`, "provider_config_required", "/providerCredentials/azure/providerConfig/api_base"},
 	} {
 		t.Run(test.name, func(t *testing.T) {

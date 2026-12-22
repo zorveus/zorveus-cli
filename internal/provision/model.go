@@ -168,6 +168,7 @@ type PlanResult struct {
 	Operations     int      `json:"operations"`
 	Changes        []Step   `json:"changes"`
 	RequiredScopes []string `json:"required_scopes"`
+	Warnings       []string `json:"warnings,omitempty"`
 }
 
 type ApplyResult struct {

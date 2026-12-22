@@ -24,6 +24,9 @@ func formatSetupPlan(result provision.PlanResult, color bool) string {
 	var output strings.Builder
 	ui := terminalUI{output: &output, color: color}
 	ui.heading("Review")
+	for _, warning := range result.Warnings {
+		ui.warning(warning)
+	}
 	if len(result.Changes) == 0 {
 		ui.success("No changes. Your configuration matches Zorveus.")
 		ui.field("Saved plan", result.Plan)

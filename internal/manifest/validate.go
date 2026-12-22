@@ -191,8 +191,12 @@ func isDecimalField(field string) bool {
 
 func validateDecimal(amount, field, pointer string) error {
 	value, ok := new(big.Rat).SetString(amount)
-	if !ok || value.Sign() <= 0 {
-		return invalid("invalid_decimal", "This amount must be a positive finite decimal string. Zero is not supported.", pointer)
+	allowsZero := field == "amount" && strings.HasPrefix(pointer, "/keys/") && strings.HasSuffix(pointer, "/cap/amount")
+	if !ok || value.Sign() < 0 || (value.Sign() == 0 && !allowsZero) {
+		if allowsZero {
+			return invalid("invalid_decimal", "An inference key cap must be a nonnegative finite decimal string.", pointer)
+		}
+		return invalid("invalid_decimal", "This amount must be a positive finite decimal string.", pointer)
 	}
 	decimalPlaces := 12
 	if field == "productUserChargeMultiplier" {

@@ -97,7 +97,7 @@ func TestSaaSRejectsInvalidInputsAndPreservesExistingFiles(t *testing.T) {
 		func(o *SaaSOptions) { o.CreditsPerUSD = "NaN" },
 		func(o *SaaSOptions) { o.Plans = nil },
 		func(o *SaaSOptions) { o.Plans = append(o.Plans, o.Plans[0]) },
-		func(o *SaaSOptions) { o.Plans[0].Allowance = "0" },
+		func(o *SaaSOptions) { o.Plans[0].Allowance = "-1" },
 		func(o *SaaSOptions) { o.Plans[0].Allowance = "1/3" },
 		func(o *SaaSOptions) { o.Plans[0].Reference = "Bad name" },
 	} {

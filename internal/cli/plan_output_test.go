@@ -96,8 +96,9 @@ func TestPlanOutputPreservesPrecisionAndEscapesTerminalControls(t *testing.T) {
 }
 
 func TestNoChangePlanHasNoApplyPrompt(t *testing.T) {
-	output := formatPlan(provision.PlanResult{Plan: "check.plan.json"}, false)
-	if !strings.Contains(output, "No changes.") || !strings.Contains(output, "Saved plan: check.plan.json") || strings.Contains(output, "zorveus apply") {
+	result := provision.PlanResult{Plan: "check.plan.json", Warnings: []string{"The credits key gives users no allowance."}}
+	output := formatPlan(result, false)
+	if !strings.Contains(output, "No changes.") || !strings.Contains(output, "Saved plan: check.plan.json") || !strings.Contains(output, result.Warnings[0]) || strings.Contains(output, "zorveus apply") {
 		t.Fatalf("unexpected empty plan:\n%s", output)
 	}
 }
@@ -134,7 +135,7 @@ func TestPlanColorsRespectTerminalAndExplicitOptOuts(t *testing.T) {
 			})
 			directory := t.TempDir()
 			config, plan := filepath.Join(directory, "zorveus.json"), filepath.Join(directory, "plan.json")
-			if err := os.WriteFile(config, []byte(`{"version":1,"app":{"name":"Assistant","allowedModels":["*"]}}`), 0600); err != nil {
+			if err := os.WriteFile(config, []byte(`{"version":1,"app":{"name":"Assistant","allowedModels":["*"]},"keys":{"credits":{"name":"Credits","cap":{"amount":"0.00","currency":"USD","period":"monthly"}}}}`), 0600); err != nil {
 				t.Fatal(err)
 			}
 			arguments := append([]string{"plan", "--config", config, "--out", plan}, test.arguments...)
@@ -146,11 +147,19 @@ func TestPlanColorsRespectTerminalAndExplicitOptOuts(t *testing.T) {
 			if strings.Contains(stdout.String()+stderr.String(), "private-token") {
 				t.Fatal("plan output exposed a management credential")
 			}
-			if test.name == "JSON" {
-				var result resultEnvelope
-				if json.Unmarshal(stdout.Bytes(), &result) != nil || !result.OK {
-					t.Fatal("color support changed JSON output")
+			const guidance = "users can spend only if they have credits."
+			if test.name != "JSON" {
+				if !strings.Contains(stdout.String(), `Inference key "credits" has a zero cap`) || !strings.Contains(stdout.String(), guidance) {
+					t.Fatalf("zero cap warning is missing from the plan:\n%s", stdout.String())
 				}
+				return
+			}
+			var result struct {
+				OK     bool                 `json:"ok"`
+				Result provision.PlanResult `json:"result"`
+			}
+			if err := json.Unmarshal(stdout.Bytes(), &result); err != nil || !result.OK || len(result.Result.Warnings) != 1 || !strings.Contains(result.Result.Warnings[0], guidance) {
+				t.Fatalf("zero cap warning is missing from the JSON plan: %s (%v)", stdout.String(), err)
 			}
 		})
 	}
